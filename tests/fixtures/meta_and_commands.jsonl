@@ -1,0 +1,4 @@
+{"type":"user","isMeta":true,"message":{"role":"user","content":"<local-command-caveat>System message</local-command-caveat>"},"cwd":"/Users/alex/dev/test","sessionId":"meta-123","timestamp":"2026-03-12T10:00:00Z"}
+{"type":"user","message":{"role":"user","content":"real user question"},"cwd":"/Users/alex/dev/test","sessionId":"meta-123","timestamp":"2026-03-12T10:00:01Z"}
+{"type":"assistant","message":{"role":"assistant","content":"Here's the answer."},"sessionId":"meta-123","timestamp":"2026-03-12T10:00:05Z"}
+{"type":"user","message":{"role":"user","content":"<command-name>/clear</command-name>"},"cwd":"/Users/alex/dev/test","sessionId":"meta-123","timestamp":"2026-03-12T10:01:00Z"}

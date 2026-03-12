@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"hello"},"cwd":"/Users/alex/dev/test","sessionId":"bad-session","timestamp":"2026-03-12T10:00:00Z"}
+this is not valid json
+{"type":"assistant","message":{"role":"assistant","content":"Hi there!"},"sessionId":"bad-session","timestamp":"2026-03-12T10:00:05Z"}
+{"type":"user","message":{"role":"user","content":"thanks"},"cwd":"/Users/alex/dev/test","sessionId":"bad-session","timestamp":"2026-03-12T10:01:00Z"}
