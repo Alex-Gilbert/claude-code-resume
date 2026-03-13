@@ -53,12 +53,11 @@ pub fn parse_session(path: &Path) -> Option<Conversation> {
         let record = &records[i];
 
         // Extract cwd from the first record that has it.
-        if cwd.is_empty() {
-            if let Some(c) = record.get("cwd").and_then(|v| v.as_str()) {
-                if !c.is_empty() {
-                    cwd = c.to_string();
-                }
-            }
+        if cwd.is_empty()
+            && let Some(c) = record.get("cwd").and_then(|v| v.as_str())
+            && !c.is_empty()
+        {
+            cwd = c.to_string();
         }
 
         // Skip meta messages (system-generated, not real user input).
@@ -68,24 +67,22 @@ pub fn parse_session(path: &Path) -> Option<Conversation> {
         }
 
         // Check for user message.
-        if record.get("type").and_then(|v| v.as_str()) == Some("user") {
-            if let Some(msg) = record.get("message") {
-                if msg.get("role").and_then(|v| v.as_str()) == Some("user") {
-                    if let Some(content_val) = msg.get("content") {
-                        let text = extract_text(content_val);
-                        // Skip empty messages and command messages (e.g. /clear, /compact).
-                        if !text.is_empty() && !text.starts_with("<command-name>") {
-                            // Look ahead for the next assistant text reply.
-                            let reply = find_next_assistant_reply(&records, i + 1);
-                            messages.push(Message {
-                                index: msg_index,
-                                text,
-                                reply,
-                            });
-                            msg_index += 1;
-                        }
-                    }
-                }
+        if record.get("type").and_then(|v| v.as_str()) == Some("user")
+            && let Some(msg) = record.get("message")
+            && msg.get("role").and_then(|v| v.as_str()) == Some("user")
+            && let Some(content_val) = msg.get("content")
+        {
+            let text = extract_text(content_val);
+            // Skip empty messages and command messages (e.g. /clear, /compact).
+            if !text.is_empty() && !text.starts_with("<command-name>") {
+                // Look ahead for the next assistant text reply.
+                let reply = find_next_assistant_reply(&records, i + 1);
+                messages.push(Message {
+                    index: msg_index,
+                    text,
+                    reply,
+                });
+                msg_index += 1;
             }
         }
         i += 1;
@@ -113,16 +110,14 @@ pub fn parse_session(path: &Path) -> Option<Conversation> {
 /// Scan forward from `start` to find the next assistant message with text content.
 fn find_next_assistant_reply(records: &[Value], start: usize) -> String {
     for record in &records[start..] {
-        if record.get("type").and_then(|v| v.as_str()) == Some("assistant") {
-            if let Some(msg) = record.get("message") {
-                if msg.get("role").and_then(|v| v.as_str()) == Some("assistant") {
-                    if let Some(content_val) = msg.get("content") {
-                        let text = extract_text(content_val);
-                        if !text.is_empty() {
-                            return text;
-                        }
-                    }
-                }
+        if record.get("type").and_then(|v| v.as_str()) == Some("assistant")
+            && let Some(msg) = record.get("message")
+            && msg.get("role").and_then(|v| v.as_str()) == Some("assistant")
+            && let Some(content_val) = msg.get("content")
+        {
+            let text = extract_text(content_val);
+            if !text.is_empty() {
+                return text;
             }
         }
         // Stop if we hit another real user message (skip meta records).
@@ -130,10 +125,10 @@ fn find_next_assistant_reply(records: &[Value], start: usize) -> String {
             if record.get("isMeta").and_then(|v| v.as_bool()) == Some(true) {
                 continue;
             }
-            if let Some(msg) = record.get("message") {
-                if msg.get("role").and_then(|v| v.as_str()) == Some("user") {
-                    break;
-                }
+            if let Some(msg) = record.get("message")
+                && msg.get("role").and_then(|v| v.as_str()) == Some("user")
+            {
+                break;
             }
         }
     }

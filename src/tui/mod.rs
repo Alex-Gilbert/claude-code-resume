@@ -181,10 +181,10 @@ pub fn run(index: SearchIndex) -> io::Result<Option<String>> {
             break;
         }
 
-        if event::poll(std::time::Duration::from_millis(50))? {
-            if let Event::Key(key) = event::read()? {
-                app.handle_key(key);
-            }
+        if event::poll(std::time::Duration::from_millis(50))?
+            && let Event::Key(key) = event::read()?
+        {
+            app.handle_key(key);
         }
     }
 

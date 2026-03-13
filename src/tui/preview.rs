@@ -21,7 +21,7 @@ pub fn render(
 
     lines.push(Line::from(vec![
         Span::styled(
-            format!("{}", conv.project_name),
+            conv.project_name.to_string(),
             Style::default().fg(Color::Blue).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
