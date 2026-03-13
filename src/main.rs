@@ -1,3 +1,4 @@
+mod index;
 mod parser;
 mod types;
 
