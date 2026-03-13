@@ -1,6 +1,7 @@
 mod index;
 mod output;
 mod parser;
+mod tui;
 mod types;
 
 use clap::{Parser, Subcommand};
@@ -41,7 +42,6 @@ fn main() {
             }
         }
         None => {
-            // Direct mode: parse, index, run TUI.
             let projects_dir = claude_projects_dir();
             if !projects_dir.exists() {
                 eprintln!("error: {} does not exist", projects_dir.display());
@@ -54,8 +54,15 @@ fn main() {
                 std::process::exit(0);
             }
 
-            eprintln!("loaded {} conversations", conversations.len());
-            // TUI will be wired in next chunk.
+            let index = index::SearchIndex::new(conversations);
+            match tui::run(index) {
+                Ok(Some(cmd)) => print!("{}", cmd),
+                Ok(None) => {}
+                Err(e) => {
+                    eprintln!("error: {}", e);
+                    std::process::exit(1);
+                }
+            }
         }
     }
 }
