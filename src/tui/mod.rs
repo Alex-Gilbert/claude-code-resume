@@ -27,12 +27,14 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(index: SearchIndex) -> Self {
-        let results = index.search("");
+    pub fn new(index: SearchIndex, initial_query: Option<String>) -> Self {
+        let query = initial_query.unwrap_or_default();
+        let results = index.search(&query);
+        let cursor_pos = query.chars().count();
         Self {
             index,
-            query: String::new(),
-            cursor_pos: 0,
+            query,
+            cursor_pos,
             results,
             selected: 0,
             preview_scroll: 0,
@@ -116,14 +118,14 @@ impl App {
     }
 }
 
-pub fn run(index: SearchIndex) -> io::Result<Option<String>> {
+pub fn run(index: SearchIndex, initial_query: Option<String>) -> io::Result<Option<String>> {
     terminal::enable_raw_mode()?;
     let mut stderr = io::stderr();
     execute!(stderr, EnterAlternateScreen)?;
     let backend = CrosstermBackend::new(stderr);
     let mut terminal = Terminal::new(backend)?;
 
-    let mut app = App::new(index);
+    let mut app = App::new(index, initial_query);
 
     loop {
         terminal.draw(|f| {

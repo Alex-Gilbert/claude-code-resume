@@ -13,6 +13,14 @@ use std::path::PathBuf;
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
+
+    /// Search query to filter conversations
+    #[arg()]
+    query: Option<String>,
+
+    /// Automatically select the top match (I'm feeling lucky)
+    #[arg(short, long)]
+    lucky: bool,
 }
 
 #[derive(Subcommand)]
@@ -64,12 +72,33 @@ fn main() {
             }
 
             let index = index::SearchIndex::new(conversations);
-            match tui::run(index) {
-                Ok(Some(cmd)) => print!("{}", cmd),
-                Ok(None) => {}
-                Err(e) => {
-                    eprintln!("error: {}", e);
+
+            if cli.lucky {
+                let query = cli.query.as_deref().unwrap_or("");
+                if query.is_empty() {
+                    eprintln!("error: --lucky requires a search query");
                     std::process::exit(1);
+                }
+                let results = index.search(query);
+                if let Some((msg_ref, _)) = results.first() {
+                    let conv = index.get_conversation(msg_ref.conversation_idx);
+                    let cmd = output::format_resume_command(&conv.cwd, &conv.session_id);
+                    print!("{}", cmd);
+                } else {
+                    eprintln!(
+                        "\u{1f340} Luck wasn't on your side — no conversations matched {:?}",
+                        query
+                    );
+                    std::process::exit(1);
+                }
+            } else {
+                match tui::run(index, cli.query) {
+                    Ok(Some(cmd)) => print!("{}", cmd),
+                    Ok(None) => {}
+                    Err(e) => {
+                        eprintln!("error: {}", e);
+                        std::process::exit(1);
+                    }
                 }
             }
         }
