@@ -1,6 +1,6 @@
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
-use ratatui::widgets::{Block, Borders, Paragraph};
+use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 use ratatui::Frame;
 
 pub fn render(f: &mut Frame, area: Rect, query: &str, cursor_pos: usize) {
@@ -10,6 +10,7 @@ pub fn render(f: &mut Frame, area: Rect, query: &str, cursor_pos: usize) {
         .block(
             Block::default()
                 .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
                 .border_style(Style::default().fg(Color::Blue))
                 .title(" ccr "),
         );

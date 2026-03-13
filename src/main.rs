@@ -54,6 +54,7 @@ fn main() {
                         eprintln!("error: {} does not exist", projects_dir.display());
                         std::process::exit(1);
                     }
+                    eprintln!("Loading conversations...");
                     parser::parse_all_sessions(&projects_dir)
                 };
 

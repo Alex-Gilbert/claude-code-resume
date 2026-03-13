@@ -6,10 +6,12 @@ use crate::index::SearchIndex;
 use crate::output::format_resume_command;
 use crate::types::MessageRef;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
-use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::execute;
+use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
 use ratatui::backend::CrosstermBackend;
 use ratatui::layout::{Constraint, Direction, Layout};
+use ratatui::style::{Color, Style};
+use ratatui::text::{Line, Span};
 use ratatui::Terminal;
 use std::io;
 
@@ -151,29 +153,47 @@ pub fn run(index: SearchIndex) -> io::Result<Option<String>> {
                     msg_ref,
                     indices,
                     app.preview_scroll,
+                    &app.query,
                 );
             }
 
-            let status = if app.results.is_empty() {
-                " no matches".to_string()
+            let status_line = if app.results.is_empty() {
+                Line::from(Span::styled(
+                    " no matches",
+                    Style::default().fg(Color::White),
+                ))
             } else if let Some((msg_ref, _)) = app.results.get(app.selected) {
                 let conv = app.index.get_conversation(msg_ref.conversation_idx);
-                format!(
-                    " {}/{} matches  {}  {}  ret to resume",
-                    app.selected + 1,
-                    app.results.len(),
-                    conv.project_name,
-                    conv.cwd
-                )
+                let sep =
+                    || Span::styled(" \u{2502} ", Style::default().fg(Color::Rgb(80, 80, 80)));
+                Line::from(vec![
+                    Span::styled(
+                        format!(" {}/{}", app.selected + 1, app.results.len()),
+                        Style::default().fg(Color::White),
+                    ),
+                    sep(),
+                    Span::styled(
+                        conv.project_name.clone(),
+                        Style::default().fg(Color::Blue),
+                    ),
+                    sep(),
+                    Span::styled(
+                        conv.cwd.clone(),
+                        Style::default().fg(Color::Rgb(160, 160, 160)),
+                    ),
+                    sep(),
+                    Span::styled(
+                        "\u{23ce} resume",
+                        Style::default().fg(Color::Green),
+                    ),
+                ])
             } else {
-                String::new()
+                Line::from("")
             };
-            let status_widget = ratatui::widgets::Paragraph::new(status)
-                .style(
-                    ratatui::style::Style::default()
-                        .bg(ratatui::style::Color::DarkGray)
-                        .fg(ratatui::style::Color::White),
-                );
+            let status_widget = ratatui::widgets::Paragraph::new(status_line).style(
+                ratatui::style::Style::default()
+                    .bg(ratatui::style::Color::Rgb(30, 30, 46)),
+            );
             f.render_widget(status_widget, chunks[2]);
         })?;
 
@@ -190,6 +210,10 @@ pub fn run(index: SearchIndex) -> io::Result<Option<String>> {
 
     terminal::disable_raw_mode()?;
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+
+    if app.selected_result.is_some() {
+        eprintln!("\x1b[1;34mResuming conversation...\x1b[0m");
+    }
 
     Ok(app.selected_result.map(|(cwd, sid)| format_resume_command(&cwd, &sid)))
 }
