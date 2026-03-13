@@ -1,3 +1,4 @@
+mod daemon;
 mod index;
 mod output;
 mod parser;
@@ -36,19 +37,26 @@ fn main() {
     match cli.command {
         Some(Commands::Daemon { stop }) => {
             if stop {
-                eprintln!("stopping daemon... (not yet implemented)");
+                daemon::stop();
             } else {
-                eprintln!("starting daemon... (not yet implemented)");
+                daemon::start(claude_projects_dir());
             }
         }
         None => {
             let projects_dir = claude_projects_dir();
-            if !projects_dir.exists() {
-                eprintln!("error: {} does not exist", projects_dir.display());
-                std::process::exit(1);
-            }
 
-            let conversations = parser::parse_all_sessions(&projects_dir);
+            // Try daemon first, fall back to direct parsing.
+            let conversations =
+                if let Some(convs) = daemon::client::fetch_from_daemon(&daemon::socket_path()) {
+                    convs
+                } else {
+                    if !projects_dir.exists() {
+                        eprintln!("error: {} does not exist", projects_dir.display());
+                        std::process::exit(1);
+                    }
+                    parser::parse_all_sessions(&projects_dir)
+                };
+
             if conversations.is_empty() {
                 eprintln!("no conversations found");
                 std::process::exit(0);
