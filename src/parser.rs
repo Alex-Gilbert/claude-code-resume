@@ -125,8 +125,11 @@ fn find_next_assistant_reply(records: &[Value], start: usize) -> String {
                 }
             }
         }
-        // Stop if we hit another user message.
+        // Stop if we hit another real user message (skip meta records).
         if record.get("type").and_then(|v| v.as_str()) == Some("user") {
+            if record.get("isMeta").and_then(|v| v.as_bool()) == Some(true) {
+                continue;
+            }
             if let Some(msg) = record.get("message") {
                 if msg.get("role").and_then(|v| v.as_str()) == Some("user") {
                     break;
