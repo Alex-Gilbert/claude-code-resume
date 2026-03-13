@@ -41,17 +41,32 @@ impl SearchIndex {
 
         for (ci, conv) in self.conversations.iter().enumerate() {
             for (mi, msg) in conv.messages.iter().enumerate() {
-                let haystack = Utf32Str::new(&msg.text, &mut buf);
-                let mut indices = Vec::new();
-                if let Some(score) = pattern.indices(haystack, &mut matcher, &mut indices) {
-                    results.push((
-                        MessageRef {
-                            conversation_idx: ci,
-                            message_idx: mi,
-                        },
-                        score,
-                        indices,
-                    ));
+                let msg_ref = MessageRef {
+                    conversation_idx: ci,
+                    message_idx: mi,
+                };
+
+                // Search user message.
+                let mut text_indices = Vec::new();
+                let text_haystack = Utf32Str::new(&msg.text, &mut buf);
+                let text_score = pattern.indices(text_haystack, &mut matcher, &mut text_indices);
+
+                // Search Claude's reply.
+                let reply_haystack = Utf32Str::new(&msg.reply, &mut buf);
+                let reply_score = pattern.score(reply_haystack, &mut matcher);
+
+                match (text_score, reply_score) {
+                    (Some(ts), Some(rs)) => {
+                        results.push((msg_ref, ts.max(rs), text_indices));
+                    }
+                    (Some(ts), None) => {
+                        results.push((msg_ref, ts, text_indices));
+                    }
+                    (None, Some(rs)) => {
+                        // Reply matched but user text didn't — no text indices to highlight.
+                        results.push((msg_ref, rs, vec![]));
+                    }
+                    (None, None) => {}
                 }
             }
         }
@@ -134,5 +149,25 @@ mod tests {
         let msg_ref = MessageRef { conversation_idx: 0, message_idx: 1 };
         let msg = index.get_message(&msg_ref);
         assert_eq!(msg.text, "the token refresh is broken");
+    }
+
+    #[test]
+    fn test_search_matches_reply_text() {
+        let index = SearchIndex::new(make_test_data());
+        // "Building dashboard" only appears in a reply, not in user text
+        let results = index.search("Building dashboard");
+        assert!(!results.is_empty());
+        let msg = index.get_message(&results[0].0);
+        assert_eq!(msg.text, "implement the dashboard");
+    }
+
+    #[test]
+    fn test_search_reply_match_has_no_text_indices() {
+        let index = SearchIndex::new(make_test_data());
+        // "Checking refresh" only appears in a reply
+        let results = index.search("Checking refresh");
+        assert!(!results.is_empty());
+        // Match came from reply, so text indices should be empty
+        assert!(results[0].1.is_empty());
     }
 }
